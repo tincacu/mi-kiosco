@@ -86,7 +86,7 @@ with tab1:
         with col2:
             cantidad = st.number_input("Cantidad:", min_value=1, value=1, step=1)
 
-        fila_prod = df[df["Nombre"] == producto_sel].iloc
+        fila_prod = df[df["Nombre"] == producto_sel].head(1).squeeze()
         precio_unit = float(fila_prod["Precio"])
         stock_actual = int(fila_prod["Stock"])
         total = precio_unit * cantidad
