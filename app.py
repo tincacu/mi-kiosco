@@ -10,8 +10,8 @@ st.set_page_config(page_title="Gestión Almacén y Kiosco", page_icon="logo.jpg"
 st.logo("logo.jpg", size="large")
 
 # Logo grande en el encabezado principal (puedes cambiar 120 por el tamaño que prefieras)
-st.image("logo.jpg", width=120)
-st.title("Inventario CAOS by:tincacu")
+st.image("logo.jpg", width=240)
+st.title("CONTROL INVENTARIO CAOS by:tincacu", width=120)
 
 
 # --- CONEXIÓN A GOOGLE SHEETS ---
