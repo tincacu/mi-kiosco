@@ -3,20 +3,18 @@ import pandas as pd
 import gspread
 from google.oauth2.service_account import Credentials
 
-# Configuración de la página y el ícono de la pestaña/celular
-st.set_page_config(page_title="Gestión Almacén y Kiosco", page_icon="logo.jpg", layout="wide")
+# Configuración de la página
+st.set_page_config(page_title="Control Inventario CAOS", page_icon="logo.jpg", layout="wide")
 
-# Logo en la barra superior izquierda
-st.logo("logo.jpg", size="large")
+# Encabezado prolijo: logo a la izquierda y título a la derecha ocupando todo el ancho
+col_logo, col_titulo = st.columns([1, 5], vertical_alignment="center")
+with col_logo:
+    st.image("logo.jpg", width=110)
+with col_titulo:
+    st.title("CONTROL INVENTARIO CAOS")
+    st.caption("by: tincacu | Rivadavia esq. Sarmiento")
 
-# Logo grande en el encabezado principal (puedes cambiar 120 por el tamaño que prefieras)
-st.image("logo.jpg", width=240)
-st.title("CONTROL INVENTARIO CAOS by:tincacu", width=50)
-
-
-
-
-
+st.divider()
 
 
 # --- CONEXIÓN A GOOGLE SHEETS ---
