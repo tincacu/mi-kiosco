@@ -6,7 +6,7 @@ import gspread
 st.set_page_config(page_title="Control Inventario CAOS", page_icon="logo.jpg", layout="wide")
 
 # Encabezado con logo
-col_logo, col_titulo = st.columns(, vertical_alignment="center")
+col_logo, col_titulo = st.columns((1, 5), vertical_alignment="center")
 with col_logo:
     st.image("logo.jpg", width=110)
 with col_titulo:
@@ -80,13 +80,13 @@ with tab1:
     if df.empty or "Nombre" not in df.columns:
         st.warning("No hay productos cargados todavía. Ve a 'Agregar Producto' para cargar el primero.")
     else:
-        col1, col2 = st.columns()
+        col1, col2 = st.columns((3, 1))
         with col1:
             producto_sel = st.selectbox("Buscar producto:", df["Nombre"].tolist())
         with col2:
             cantidad = st.number_input("Cantidad:", min_value=1, value=1, step=1)
 
-        fila_prod = df[df["Nombre"] == producto_sel].iloc
+        fila_prod = df[df["Nombre"] == producto_sel].iloc[0]
         precio_unit = float(fila_prod["Precio"])
         stock_actual = int(fila_prod["Stock"])
         total = precio_unit * cantidad
