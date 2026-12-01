@@ -11,7 +11,7 @@ st.logo("logo.jpg", size="large")
 
 # Logo grande en el encabezado principal (puedes cambiar 120 por el tamaño que prefieras)
 st.image("logo.jpg", width=240)
-st.title("CONTROL INVENTARIO CAOS by:tincacu", width=80)
+st.title("CONTROL INVENTARIO CAOS by:tincacu", width=50)
 
 
 # --- CONEXIÓN A GOOGLE SHEETS ---
