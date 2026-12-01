@@ -123,10 +123,18 @@ with tab2:
         df_editado = st.data_editor(df, num_rows="dynamic", use_container_width=True)
 
         if st.button("Guardar Cambios en la Tabla"):
+            # Eliminar filas completamente vacías o sin nombre y reemplazar NaN por vacío
+            df_limpio = df_editado.dropna(subset=["Nombre"]).copy()
+            df_limpio = df_limpio[df_limpio["Nombre"].astype(str).str.strip() != ""]
+            df_limpio = df_limpio.fillna("")
             if st.session_state.es_admin:
                 hoja.clear()
-                hoja.update([df_editado.columns.values.tolist()] + df_editado.values.tolist())
+                hoja.update([df_limpio.columns.values.tolist()] + df_limpio.values.tolist())
                 st.success("✅ Inventario real actualizado en Google Sheets.")
+                st.rerun()
+            else:
+                st.session_state.df_demo = df_limpio
+                st.success("✅ [Demo] Tabla actualizada en memoria temporal.")
                 st.rerun()
             else:
                 st.session_state.df_demo = df_editado
