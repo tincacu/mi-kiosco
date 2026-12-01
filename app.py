@@ -4,13 +4,13 @@ import gspread
 from google.oauth2.service_account import Credentials
 
 # Configuración de la página y el ícono de la pestaña/celular
-st.set_page_config(page_title="Gestión Almacén y Kiosco", page_icon="logo.png", layout="wide")
+st.set_page_config(page_title="Gestión Almacén y Kiosco", page_icon="logo.jpg", layout="wide")
 
 # Logo en la barra superior izquierda
-st.logo("logo.png", size="large")
+st.logo("logo.jpg", size="large")
 
 # Logo grande en el encabezado principal (puedes cambiar 120 por el tamaño que prefieras)
-st.image("logo.png", width=120)
+st.image("logo.jpg", width=120)
 st.title("Inventario CAOS by:tincacu")
 
 
