@@ -6,7 +6,7 @@ import gspread
 st.set_page_config(page_title="Control Inventario CAOS", page_icon="logo.jpg", layout="wide")
 
 # Encabezado con logo
-col_logo, col_titulo = st.columns([1, 5], vertical_alignment="center")
+col_logo, col_titulo = st.columns(, vertical_alignment="center")
 with col_logo:
     st.image("logo.jpg", width=110)
 with col_titulo:
@@ -15,47 +15,61 @@ with col_titulo:
 
 st.divider()
 
-# 2. Control de Acceso (Modo Demo vs Modo Administrador)
+COLUMNAS_ESPERADAS = ["Nombre", "Categoria", "Costo", "Precio", "Stock", "Minimo"]
+
+# Datos de prueba interactivos para visitantes (no afectan Google Sheets)
+DATOS_DEMO = [
+    {"Nombre": "Coca-Cola 2.25L", "Categoria": "Bebidas", "Costo": 2400.0, "Precio": 3200.0, "Stock": 24, "Minimo": 6},
+    {"Nombre": "Alfajor Jorgito Chocolate", "Categoria": "Golosinas", "Costo": 650.0, "Precio": 1000.0, "Stock": 35, "Minimo": 10},
+    {"Nombre": "Yerba Mate Playadito 1kg", "Categoria": "Almacén", "Costo": 3100.0, "Precio": 4100.0, "Stock": 4, "Minimo": 5},
+    {"Nombre": "Fernet Branca 750ml", "Categoria": "Bebidas", "Costo": 9800.0, "Precio": 12500.0, "Stock": 8, "Minimo": 3},
+    {"Nombre": "Papas Lays Clásicas 134g", "Categoria": "Golosinas", "Costo": 1800.0, "Precio": 2500.0, "Stock": 12, "Minimo": 4},
+    {"Nombre": "Lavandina Ayudín 1L", "Categoria": "Limpieza", "Costo": 950.0, "Precio": 1400.0, "Stock": 2, "Minimo": 5},
+]
+
+# 2. Control de Acceso (Modo Demo Interactivo vs Modo Administrador)
 if "es_admin" not in st.session_state:
     st.session_state.es_admin = False
+
+if "df_demo" not in st.session_state:
+    st.session_state.df_demo = pd.DataFrame(DATOS_DEMO)
 
 with st.sidebar:
     st.header("🔐 Acceso al Sistema")
     if not st.session_state.es_admin:
-        st.info("👀 **Modo Demo (Solo Lectura)**\n\nPuedes explorar y probar la app libremente, pero los cambios no modifican la base de datos real.")
+        st.info("👀 **Modo Demo Interactivo**\n\nPuedes vender, editar precios y agregar productos de prueba en tiempo real. Los cambios son temporales y no afectan la base de datos real.")
         clave = st.text_input("Clave de Administrador:", type="password")
-        if st.button("Desbloquear Edición", use_container_width=True):
+        if st.button("Entrar como Admin", use_container_width=True):
             if clave == st.secrets["clave_admin"]:
                 st.session_state.es_admin = True
                 st.rerun()
             else:
                 st.error("Clave incorrecta.")
+        if st.button("Reiniciar Datos Demo", use_container_width=True):
+            st.session_state.df_demo = pd.DataFrame(DATOS_DEMO)
+            st.rerun()
     else:
-        st.success("✅ **Modo Administrador Activo**\n\nTodos los cambios se guardan en vivo en Google Sheets.")
+        st.success("✅ **Modo Administrador Activo**\n\nConectado en vivo a Google Sheets (`Kiosco_Inventario`).")
         if st.button("Cerrar Sesión", use_container_width=True):
             st.session_state.es_admin = False
             st.rerun()
 
-# 3. Conexión a Google Sheets
+# 3. Carga de datos según el modo
 @st.cache_resource
 def conectar_sheets():
     cliente = gspread.service_account_from_dict(st.secrets["gcp_service_account"])
-    hoja = cliente.open("Kiosco_Inventario").sheet1
-    return hoja
+    return cliente.open("Kiosco_Inventario").sheet1
 
-hoja = conectar_sheets()
-
-COLUMNAS_ESPERADAS = ["Nombre", "Categoria", "Costo", "Precio", "Stock", "Minimo"]
-
-def cargar_datos():
+if st.session_state.es_admin:
+    hoja = conectar_sheets()
     datos = hoja.get_all_records()
     if not datos:
-        return pd.DataFrame(columns=COLUMNAS_ESPERADAS)
-    df_temp = pd.DataFrame(datos)
-    df_temp.columns = [str(c).strip() for c in df_temp.columns]
-    return df_temp
-
-df = cargar_datos()
+        df = pd.DataFrame(columns=COLUMNAS_ESPERADAS)
+    else:
+        df = pd.DataFrame(datos)
+        df.columns = [str(c).strip() for c in df.columns]
+else:
+    df = st.session_state.df_demo.copy()
 
 # 4. Pestañas principales
 tab1, tab2, tab3 = st.tabs(["💰 Caja Rápida (Vender)", "📦 Inventario y Precios", "➕ Agregar Producto"])
@@ -66,13 +80,13 @@ with tab1:
     if df.empty or "Nombre" not in df.columns:
         st.warning("No hay productos cargados todavía. Ve a 'Agregar Producto' para cargar el primero.")
     else:
-        col1, col2 = st.columns([3, 1])
+        col1, col2 = st.columns()
         with col1:
             producto_sel = st.selectbox("Buscar producto:", df["Nombre"].tolist())
         with col2:
             cantidad = st.number_input("Cantidad:", min_value=1, value=1, step=1)
 
-        fila_prod = df[df["Nombre"] == producto_sel].iloc[0]
+        fila_prod = df[df["Nombre"] == producto_sel].iloc
         precio_unit = float(fila_prod["Precio"])
         stock_actual = int(fila_prod["Stock"])
         total = precio_unit * cantidad
@@ -83,14 +97,16 @@ with tab1:
             if cantidad > stock_actual:
                 st.error("❌ No hay suficiente stock para realizar esta venta.")
             else:
+                nuevo_stock = stock_actual - cantidad
                 if st.session_state.es_admin:
-                    nuevo_stock = stock_actual - cantidad
                     celda = hoja.find(producto_sel)
                     hoja.update_cell(celda.row, 5, nuevo_stock)
-                    st.success(f"✅ Venta registrada (${total:,.2f}). Stock actualizado a {stock_actual - cantidad} u.")
+                    st.success(f"✅ Venta real registrada (${total:,.2f}). Stock actualizado a {nuevo_stock} u.")
                     st.rerun()
                 else:
-                    st.warning(f"🔒 Modo Demo: Venta simulada de ${total:,.2f} (la base de datos real no fue modificada).")
+                    st.session_state.df_demo.loc[st.session_state.df_demo["Nombre"] == producto_sel, "Stock"] = nuevo_stock
+                    st.success(f"✅ [Demo] Venta registrada (${total:,.2f}). El stock bajó a {nuevo_stock} u.")
+                    st.rerun()
 
 # --- PESTAÑA 2: INVENTARIO Y EDICIÓN RÁPIDA ---
 with tab2:
@@ -110,10 +126,12 @@ with tab2:
             if st.session_state.es_admin:
                 hoja.clear()
                 hoja.update([df_editado.columns.values.tolist()] + df_editado.values.tolist())
-                st.success("✅ Inventario actualizado en Google Sheets.")
+                st.success("✅ Inventario real actualizado en Google Sheets.")
                 st.rerun()
             else:
-                st.warning("🔒 Modo Demo: Cambios simulados en pantalla (no se guardaron en Google Sheets).")
+                st.session_state.df_demo = df_editado
+                st.success("✅ [Demo] Tabla actualizada en memoria temporal.")
+                st.rerun()
 
 # --- PESTAÑA 3: AGREGAR PRODUCTO NUEVO ---
 with tab3:
@@ -138,7 +156,10 @@ with tab3:
                     if df.empty and hoja.row_count > 0 and not hoja.row_values(1):
                         hoja.append_row(COLUMNAS_ESPERADAS)
                     hoja.append_row([nombre, categoria, costo, precio, stock, minimo])
-                    st.success(f"✅ '{nombre}' agregado correctamente.")
+                    st.success(f"✅ '{nombre}' agregado a Google Sheets.")
                     st.rerun()
                 else:
-                    st.warning(f"🔒 Modo Demo: Alta simulada de '{nombre}' (no se guardó en Google Sheets).")
+                    nueva_fila = pd.DataFrame([{"Nombre": nombre, "Categoria": categoria, "Costo": costo, "Precio": precio, "Stock": stock, "Minimo": minimo}])
+                    st.session_state.df_demo = pd.concat([st.session_state.df_demo, nueva_fila], ignore_index=True)
+                    st.success(f"✅ [Demo] '{nombre}' agregado al inventario de prueba.")
+                    st.rerun()
