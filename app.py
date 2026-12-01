@@ -146,7 +146,7 @@ with tab3:
         c1, c2, c3, c4 = st.columns(4)
         costo = c1.number_input("Costo ($)", min_value=0.0, step=10.0)
         precio = c2.number_input("Precio Venta ($)", min_value=0.0, step=10.0)
-        stock = c3.number_input("Stock Inicial", min_value=0, step=1)
+        stock = c3.number_input("Stock ", min_value=0, step=1)
         minimo = c4.number_input("Stock Mínimo", min_value=1, value=5, step=1)
 
         enviado = st.form_submit_button("Guardar Producto")
