@@ -14,6 +14,11 @@ st.image("logo.jpg", width=240)
 st.title("CONTROL INVENTARIO CAOS by:tincacu", width=50)
 
 
+
+
+
+
+
 # --- CONEXIÓN A GOOGLE SHEETS ---
 @st.cache_resource
 def conectar_sheets():
