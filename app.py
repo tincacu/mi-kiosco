@@ -45,9 +45,15 @@ def conectar_sheets():
 
 hoja = conectar_sheets()
 
+COLUMNAS_ESPERADAS = ["Nombre", "Categoria", "Costo", "Precio", "Stock", "Minimo"]
+
 def cargar_datos():
     datos = hoja.get_all_records()
-    return pd.DataFrame(datos)
+    if not datos:
+        return pd.DataFrame(columns=COLUMNAS_ESPERADAS)
+    df_temp = pd.DataFrame(datos)
+    df_temp.columns = [str(c).strip() for c in df_temp.columns]
+    return df_temp
 
 df = cargar_datos()
 
@@ -57,10 +63,10 @@ tab1, tab2, tab3 = st.tabs(["💰 Caja Rápida (Vender)", "📦 Inventario y Pre
 # --- PESTAÑA 1: VENDER ---
 with tab1:
     st.subheader("Registrar Venta")
-    if df.empty:
-        st.warning("No hay productos cargados todavía.")
+    if df.empty or "Nombre" not in df.columns:
+        st.warning("No hay productos cargados todavía. Ve a 'Agregar Producto' para cargar el primero.")
     else:
-        col1, col2 = st.columns([2, 1])
+        col1, col2 = st.columns([3, 1])
         with col1:
             producto_sel = st.selectbox("Buscar producto:", df["Nombre"].tolist())
         with col2:
@@ -81,7 +87,7 @@ with tab1:
                     nuevo_stock = stock_actual - cantidad
                     celda = hoja.find(producto_sel)
                     hoja.update_cell(celda.row, 5, nuevo_stock)
-                    st.success(f"✅ Venta registrada (${total:,.2f}). Stock actualizado a {nuevo_stock} u.")
+                    st.success(f"✅ Venta registrada (${total:,.2f}). Stock actualizado a {stock_actual - cantidad} u.")
                     st.rerun()
                 else:
                     st.warning(f"🔒 Modo Demo: Venta simulada de ${total:,.2f} (la base de datos real no fue modificada).")
@@ -89,23 +95,25 @@ with tab1:
 # --- PESTAÑA 2: INVENTARIO Y EDICIÓN RÁPIDA ---
 with tab2:
     st.subheader("Control de Stock y Precios")
-    
-    bajo_stock = df[df["Stock"] <= df["Minimo"]]
-    if not bajo_stock.empty:
-        st.error(f"⚠️ Atención: Hay {len(bajo_stock)} producto(s) con stock bajo o agotado.")
-        st.dataframe(bajo_stock[["Nombre", "Stock", "Minimo"]], hide_index=True)
+    if df.empty:
+        st.info("El inventario está vacío. Agrega productos desde la pestaña 'Agregar Producto'.")
+    else:
+        bajo_stock = df[pd.to_numeric(df["Stock"], errors="coerce") <= pd.to_numeric(df["Minimo"], errors="coerce")]
+        if not bajo_stock.empty:
+            st.error(f"⚠️ Atención: Hay {len(bajo_stock)} producto(s) con stock bajo o agotado.")
+            st.dataframe(bajo_stock[["Nombre", "Stock", "Minimo"]], hide_index=True)
 
-    st.write("Puedes editar precios o cantidades directamente en la tabla:")
-    df_editado = st.data_editor(df, num_rows="dynamic", use_container_width=True)
+        st.write("Puedes editar precios o cantidades directamente en la tabla:")
+        df_editado = st.data_editor(df, num_rows="dynamic", use_container_width=True)
 
-    if st.button("Guardar Cambios en la Tabla"):
-        if st.session_state.es_admin:
-            hoja.clear()
-            hoja.update([df_editado.columns.values.tolist()] + df_editado.values.tolist())
-            st.success("✅ Inventario actualizado en Google Sheets.")
-            st.rerun()
-        else:
-            st.warning("🔒 Modo Demo: Cambios simulados en pantalla (no se guardaron en Google Sheets).")
+        if st.button("Guardar Cambios en la Tabla"):
+            if st.session_state.es_admin:
+                hoja.clear()
+                hoja.update([df_editado.columns.values.tolist()] + df_editado.values.tolist())
+                st.success("✅ Inventario actualizado en Google Sheets.")
+                st.rerun()
+            else:
+                st.warning("🔒 Modo Demo: Cambios simulados en pantalla (no se guardaron en Google Sheets).")
 
 # --- PESTAÑA 3: AGREGAR PRODUCTO NUEVO ---
 with tab3:
@@ -123,10 +131,12 @@ with tab3:
         if enviado:
             if nombre.strip() == "":
                 st.error("El nombre del producto es obligatorio.")
-            elif nombre in df["Nombre"].values:
+            elif not df.empty and nombre in df["Nombre"].values:
                 st.error("Ese producto ya existe en el inventario.")
             else:
                 if st.session_state.es_admin:
+                    if df.empty and hoja.row_count > 0 and not hoja.row_values(1):
+                        hoja.append_row(COLUMNAS_ESPERADAS)
                     hoja.append_row([nombre, categoria, costo, precio, stock, minimo])
                     st.success(f"✅ '{nombre}' agregado correctamente.")
                     st.rerun()
