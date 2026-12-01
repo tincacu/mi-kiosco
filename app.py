@@ -86,7 +86,7 @@ with tab1:
         with col2:
             cantidad = st.number_input("Cantidad:", min_value=1, value=1, step=1)
 
-        fila_prod = df[df["Nombre"] == producto_sel].iloc[0]
+        fila_prod = df[df["Nombre"] == producto_sel].iloc
         precio_unit = float(fila_prod["Precio"])
         stock_actual = int(fila_prod["Stock"])
         total = precio_unit * cantidad
@@ -119,14 +119,14 @@ with tab2:
             st.error(f"⚠️ Atención: Hay {len(bajo_stock)} producto(s) con stock bajo o agotado.")
             st.dataframe(bajo_stock[["Nombre", "Stock", "Minimo"]], hide_index=True)
 
-        st.write("Puedes editar precios o cantidades directamente en la tabla:")
+        st.write("Puedes editar precios, cantidades o borrar filas directamente en la tabla:")
         df_editado = st.data_editor(df, num_rows="dynamic", use_container_width=True)
 
         if st.button("Guardar Cambios en la Tabla"):
-            # Eliminar filas completamente vacías o sin nombre y reemplazar NaN por vacío
             df_limpio = df_editado.dropna(subset=["Nombre"]).copy()
             df_limpio = df_limpio[df_limpio["Nombre"].astype(str).str.strip() != ""]
             df_limpio = df_limpio.fillna("")
+
             if st.session_state.es_admin:
                 hoja.clear()
                 hoja.update([df_limpio.columns.values.tolist()] + df_limpio.values.tolist())
@@ -134,10 +134,6 @@ with tab2:
                 st.rerun()
             else:
                 st.session_state.df_demo = df_limpio
-                st.success("✅ [Demo] Tabla actualizada en memoria temporal.")
-                st.rerun()
-            else:
-                st.session_state.df_demo = df_editado
                 st.success("✅ [Demo] Tabla actualizada en memoria temporal.")
                 st.rerun()
 
