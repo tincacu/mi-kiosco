@@ -9,7 +9,7 @@ st.set_page_config(page_title="Control Inventario CAOS", page_icon="logo.jpg", l
 # Encabezado prolijo: logo a la izquierda y título a la derecha ocupando todo el ancho
 col_logo, col_titulo = st.columns([1, 5], vertical_alignment="center")
 with col_logo:
-    st.image("logo.jpg", width=110)
+    st.image("logo.jpg", width=240)
 with col_titulo:
     st.title("CONTROL INVENTARIO CAOS")
     st.caption("by: tincacu | Rivadavia esq. Sarmiento")
